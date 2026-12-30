@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FairShare — Group Expense Splitter</title>
+  <style>
+    :root {
+      /* One neutral ramp keeps the interface consistent. */
+      --gray-0: #ffffff;
+      --gray-50: #f7f7f6;
+      --gray-100: #eeeeec;
+      --gray-200: #d8d8d4;
+      --gray-300: #b8b8b2;
+      --gray-500: #777872;
+      --gray-700: #494a45;
+      --gray-900: #20211e;
+      --accent: #496b78;
+      --accent-hover: #3d5d69;
+      --blue-soft: #edf3f5;
+      --green-soft: #edf2ec;
+      --green-text: #526c55;
+      --sand-soft: #f4eee7;
+      --sand-text: #80664f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .shell {
+      width: min(1080px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 40px 0 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      background: var(--gray-0);
+      color: var(--gray-900);
+      font-size: 18px;
+      font-weight: 400;
+    }
+
+    h1 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: 0; line-height: 1.25; }
+    .tagline { margin: 4px 0 0; color: var(--gray-500); font-size: 12px; }
+
+    .intro { margin: 0 0 24px; max-width: 680px; }
+    .intro h2 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 3.5vw, 32px);
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1.2;
+    }
+    .intro p { margin: 0; color: var(--gray-500); line-height: 1.6; }
+
+    /* Different card spans create a more useful, less template-like layout. */
+    .layout {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+    .column { display: contents; }
+    .group-card { grid-column: span 5; }
+    .expense-card { grid-column: span 7; }
+    .summary-card { grid-column: span 12; }
+
+    .card {
+      min-width: 0;
+      padding: 24px;
+      background: var(--gray-0);
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      box-shadow: none;
+    }
+
+    .card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .step {
+      display: grid;
+      place-items: center;
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: var(--blue-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 400;
+    }
+    .group-card .step { background: var(--blue-soft); color: var(--accent); }
+    .expense-card .step { background: var(--green-soft); color: var(--green-text); }
+    .summary-card .step { background: var(--sand-soft); color: var(--sand-text); }
+    h3 { margin: 0; font-size: 16px; font-weight: 500; letter-spacing: 0; line-height: 1.4; }
+    .hint { color: var(--gray-500); font-size: 12px; margin: 4px 0 0; }
+    label { display: block; font-size: 12px; font-weight: 500; color: var(--gray-700); margin: 0 0 8px; }
+
+    input, select {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--gray-200);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: var(--gray-900);
+      background: var(--gray-0);
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    input::placeholder { color: var(--gray-300); }
+    input:focus, select:focus { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+    .field { margin-bottom: 16px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    button {
+      min-height: 44px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      background: var(--accent);
+      color: var(--gray-0);
+      padding: 10px 16px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.secondary {
+      color: var(--gray-700);
+      border-color: var(--gray-200);
+      background: var(--gray-0);
+    }
+    button.secondary:hover { background: var(--gray-50); border-color: var(--gray-300); }
+    .full { width: 100%; }
+
+    .people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .person-chip {
+      background: var(--blue-soft);
+      color: var(--accent);
+      border-radius: 4px;
+      font-size: 12px;
+      padding: 4px 8px;
+      font-weight: 400;
+    }
+    .empty {
+      color: var(--gray-500);
+      border: 1px dashed var(--gray-300);
+      border-radius: 6px;
+      padding: 16px;
+      text-align: center;
+      font-size: 13px;
+    }
+    .expense-list { display: grid; gap: 8px; margin-top: 16px; }
+    .expense-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid var(--gray-200);
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .expense-name { font-size: 13px; font-weight: 500; }
+    .expense-meta { color: var(--gray-500); font-size: 12px; margin-top: 4px; }
+    .expense-amount { font-size: 13px; font-weight: 500; white-space: nowrap; }
+
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; max-width: 560px; }
+    .metric { background: var(--blue-soft); border: 1px solid #dce6e9; padding: 16px; border-radius: 6px; }
+    .metric:nth-child(2) { background: var(--green-soft); border-color: #dfe7dd; }
+    .metric span { display: block; font-size: 11px; color: var(--gray-500); margin-bottom: 8px; }
+    .metric strong { font-size: 20px; font-weight: 400; letter-spacing: 0; }
+    .settlement-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+    .settlement {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-radius: 6px;
+      padding: 12px;
+      background: var(--green-soft);
+      border: 1px solid #dfe7dd;
+    }
+    .settlement-text { font-size: 13px; line-height: 1.5; }
+    .settlement-text strong { font-weight: 500; }
+    .settlement-amount { color: var(--gray-900); font-weight: 500; white-space: nowrap; font-size: 13px; }
+    .notice { color: var(--gray-500); font-size: 12px; line-height: 1.6; margin: 16px 0 0; max-width: 760px; }
+    .error {
+      display: none;
+      color: var(--sand-text);
+      background: var(--sand-soft);
+      border: 1px solid #e7d9ca;
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 12px;
+      margin-top: 12px;
+    }
+    .error.show { display: block; }
+    .actions { display: flex; gap: 8px; margin-top: 16px; }
+    .actions button { flex: 1; }
+    footer { color: var(--gray-500); text-align: left; font-size: 11px; margin-top: 24px; }
+
+    @media (max-width: 760px) {
+      .shell { padding-top: 24px; }
+      header { margin-bottom: 32px; }
+      .group-card, .expense-card, .summary-card { grid-column: span 12; }
+    }
+    @media (max-width: 480px) {
+      .shell { width: min(100% - 24px, 1080px); }
+      .card { padding: 24px; }
+      header { align-items: flex-start; }
+      .two-col { grid-template-columns: 1fr; gap: 0; }
+      .summary-grid { max-width: none; }
+      .actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="mark">F</div>
+        <div>
+          <h1>FairShare</h1>
+          <p class="tagline">Group expenses, settled fairly.</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="intro">
+      <h2>Split group expenses</h2>
+      <p>Record shared expenses and calculate how much each person should pay or receive.</p>
+    </section>
+
+    <div class="layout">
+      <div class="column">
+        <section class="card group-card">
+          <div class="card-heading">
+            <div class="step">01</div>
+            <div>
+              <h3>Create your group</h3>
+              <p class="hint">Enter names separated by commas.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="memberNames">GROUP MEMBERS</label>
+            <input id="memberNames" type="text" placeholder="e.g. Aanya, Rohan, Kabir" autocomplete="off" />
+          </div>
+          <button id="createGroup" class="full">Create group</button>
+          <div id="peopleList" class="people" aria-live="polite"></div>
+          <div id="groupError" class="error" role="alert"></div>
+        </section>
+
+        <section class="card expense-card">
+          <div class="card-heading">
+            <div class="step">02</div>
+            <div>
+              <h3>Add an expense</h3>
+              <p class="hint">Each expense is shared equally by all group members.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="expenseTitle">WHAT WAS IT FOR?</label>
+            <input id="expenseTitle" type="text" placeholder="e.g. Dinner, cab, movie tickets" maxlength="45" />
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="expenseAmount">AMOUNT (₹)</label>
+              <input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="e.g. 1200" />
+            </div>
+            <div class="field">
+              <label for="paidBy">PAID BY</label>
+              <select id="paidBy" disabled>
+                <option value="">Create a group first</option>
+              </select>
+            </div>
+          </div>
+          <button id="addExpense" class="full" disabled>Add expense</button>
+          <div id="expenseError" class="error" role="alert"></div>
+          <div id="expenseList" class="expense-list">
+            <div class="empty">Your expenses will appear here.</div>
+          </div>
+        </section>
+      </div>
+
+      <div class="column">
+        <section class="card summary-card">
+          <div class="card-heading">
+            <div class="step">03</div>
+            <div>
+              <h3>Settlement summary</h3>
+              <p class="hint">See who owes money and who should receive it.</p>
+            </div>
+          </div>
+          <div class="summary-grid">
+            <div class="metric"><span>TOTAL SPENT</span><strong id="totalSpent">₹0.00</strong></div>
+            <div class="metric"><span>GROUP MEMBERS</span><strong id="memberCount">0</strong></div>
+          </div>
+          <button id="calculate" class="full" disabled>Calculate settlements</button>
+          <div id="settlementList" class="settlement-list" style="margin-top: 16px;">
+            <div class="empty">Add at least one expense to calculate settlements.</div>
+          </div>
+          <p class="notice">FairShare calculates equal shares and matches people who owe money with people who paid extra. Amounts are rounded to the nearest paise.</p>
+          <div class="actions">
+            <button id="reset" class="secondary">Start over</button>
+            <button id="demo" class="secondary">Load example</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // Application data: the people in the group and the expenses they record.
+    let people = [];
+    let expenses = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    function money(paise) {
+      return new Intl.NumberFormat("en-IN", {
+        style: "currency", currency: "INR", minimumFractionDigits: 2
+      }).format(paise / 100);
+    }
+
+    function showError(id, message) {
+      const box = $(id);
+      box.textContent = message;
+      box.classList.add("show");
+    }
+
+    function clearError(id) {
+      $(id).textContent = "";
+      $(id).classList.remove("show");
+    }
+
+    function createGroup() {
+      clearError("groupError");
+      const names = $("memberNames").value
+        .split(",")
+        .map(name => name.trim())
+        .filter(Boolean);
+
+      const uniqueNames = [...new Set(names.map(name => name.toLowerCase()))];
+      if (names.length < 2) {
+        showError("groupError", "Please enter at least two different people, separated by commas.");
+        return;
+      }
+      if (uniqueNames.length !== names.length) {
+        showError("groupError", "Please remove duplicate names. Each person should appear once.");
+        return;
+      }
+
+      people = names;
+      expenses = [];
+      renderPeople();
+      renderExpenses();
+      renderSettlements(null);
+      $("memberCount").textContent = people.length;
+      $("paidBy").innerHTML = '<option value="">Choose a person</option>';
+      people.forEach(person => {
+        const option = document.createElement("option");
+        option.value = person;
+        option.textContent = person;
+        $("paidBy").appendChild(option);
+      });
+      $("paidBy").disabled = false;
+      $("addExpense").disabled = false;
+      $("calculate").disabled = true;
+      $("totalSpent").textContent = money(0);
+    }
+
+    function renderPeople() {
+      const container = $("peopleList");
+      container.innerHTML = "";
+      people.forEach(person => {
+        const chip = document.createElement("span");
+        chip.className = "person-chip";
+        chip.textContent = person;
+        container.appendChild(chip);
+      });
+    }
+
+    function addExpense() {
+      clearError("expenseError");
+      const title = $("expenseTitle").value.trim() || "Shared expense";
+      const amount = Number($("expenseAmount").value);
+      const paidBy = $("paidBy").value;
+
+      if (!people.length) {
+        showError("expenseError", "Create a group before adding expenses.");
+        return;
+      }
+      if (!Number.isFinite(amount) || amount <= 0) {
+        showError("expenseError", "Enter an amount greater than zero.");
+        return;
+      }
+      if (!paidBy) {
+        showError("expenseError", "Choose who paid for this expense.");
+        return;
+      }
+
+      expenses.push({ title, amountPaise: Math.round(amount * 100), paidBy });
+      $("expenseTitle").value = "";
+      $("expenseAmount").value = "";
+      renderExpenses();
+      $("totalSpent").textContent = money(expenses.reduce((sum, item) => sum + item.amountPaise, 0));
+      $("calculate").disabled = false;
+      renderSettlements(null);
+    }
+
+    function renderExpenses() {
+      const container = $("expenseList");
+      container.innerHTML = "";
+      if (!expenses.length) {
+        container.innerHTML = '<div class="empty">Your expenses will appear here.</div>';
+        return;
+      }
+      expenses.forEach(expense => {
+        const row = document.createElement("div");
+        row.className = "expense-row";
+        const details = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "expense-name";
+        title.textContent = expense.title;
+        const meta = document.createElement("div");
+        meta.className = "expense-meta";
+        meta.textContent = "Paid by " + expense.paidBy;
+        details.append(title, meta);
+        const amount = document.createElement("div");
+        amount.className = "expense-amount";
+        amount.textContent = money(expense.amountPaise);
+        row.append(details, amount);
+        container.appendChild(row);
+      });
+    }
+
+    // Calculate each person's net balance, then match debtors with creditors.
+    function calculateSettlements() {
+      if (!people.length || !expenses.length) return [];
+
+      const totalPaise = expenses.reduce((sum, expense) => sum + expense.amountPaise, 0);
+      const paid = Object.fromEntries(people.map(person => [person, 0]));
+      expenses.forEach(expense => {
+        paid[expense.paidBy] += expense.amountPaise;
+      });
+
+      // Split every paise: any remainder is assigned one paise at a time.
+      const baseShare = Math.floor(totalPaise / people.length);
+      const remainder = totalPaise % people.length;
+      const balances = people.map((person, index) => ({
+        person,
+        amount: paid[person] - baseShare - (index < remainder ? 1 : 0)
+      }));
+
+      const creditors = balances.filter(item => item.amount > 0);
+      const debtors = balances.filter(item => item.amount < 0).map(item => ({
+        person: item.person,
+        amount: -item.amount
+      }));
+
+      const transfers = [];
+      let i = 0;
+      let j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const amount = Math.min(debtors[i].amount, creditors[j].amount);
+        transfers.push({ from: debtors[i].person, to: creditors[j].person, amount });
+        debtors[i].amount -= amount;
+        creditors[j].amount -= amount;
+        if (debtors[i].amount === 0) i++;
+        if (creditors[j].amount === 0) j++;
+      }
+      return transfers;
+    }
+
+    function renderSettlements(transfers) {
+      const container = $("settlementList");
+      container.innerHTML = "";
+      if (transfers === null) {
+        container.innerHTML = '<div class="empty">' +
+          (expenses.length ? 'Press “Calculate settlements” to see the result.' : 'Add at least one expense to calculate settlements.') +
+          '</div>';
+        return;
+      }
+      if (!transfers.length) {
+        container.innerHTML = '<div class="empty">Everyone is settled up. No payments needed.</div>';
+        return;
+      }
+      transfers.forEach(transfer => {
+        const row = document.createElement("div");
+        row.className = "settlement";
+        const text = document.createElement("div");
+        text.className = "settlement-text";
+        text.innerHTML = '<strong></strong> pays <strong></strong>';
+        text.children[0].textContent = transfer.from;
+        text.children[1].textContent = transfer.to;
+        const amount = document.createElement("div");
+        amount.className = "settlement-amount";
+        amount.textContent = money(transfer.amount);
+        row.append(text, amount);
+        container.appendChild(row);
+      });
+    }
+
+    function calculate() {
+      const transfers = calculateSettlements();
+      renderSettlements(transfers);
+    }
+
+    function resetApp() {
+      people = [];
+      expenses = [];
+      $("memberNames").value = "";
+      $("expenseTitle").value = "";
+      $("expenseAmount").value = "";
+      $("paidBy").innerHTML = '<option value="">Create a group first</option>';
+      $("paidBy").disabled = true;
+      $("addExpense").disabled = true;
+      $("calculate").disabled = true;
+      $("memberCount").textContent = "0";
+      $("totalSpent").textContent = money(0);
+      $("peopleList").innerHTML = "";
+      renderExpenses();
+      renderSettlements(null);
+      clearError("groupError");
+      clearError("expenseError");
+    }
+
+    function loadExample() {
+      resetApp();
+      $("memberNames").value = "Aanya, Rohan, Kabir";
+      createGroup();
+      expenses = [
+        { title: "Dinner", amountPaise: 180000, paidBy: "Aanya" },
+        { title: "Cab ride", amountPaise: 60000, paidBy: "Rohan" },
+        { title: "Movie tickets", amountPaise: 90000, paidBy: "Kabir" }
+      ];
+      renderExpenses();
+      const total = expenses.reduce((sum, item) => sum + item.amountPaise, 0);
+      $("totalSpent").textContent = money(total);
+      $("calculate").disabled = false;
+      calculate();
+    }
+
+    $("createGroup").addEventListener("click", createGroup);
+    $("addExpense").addEventListener("click", addExpense);
+    $("calculate").addEventListener("click", calculate);
+    $("reset").addEventListener("click", resetApp);
+    $("demo").addEventListener("click", loadExample);
+  </script>
+</body>
+</html>
